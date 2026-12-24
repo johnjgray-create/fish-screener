@@ -1050,7 +1050,7 @@ setInterval(tick,2500);
   };
   // ---- Seamless engine: two stacked video layers. The next clip loads and buffers behind the current one, then swaps in instantly. ----
   // Agent lines are spoken over the video (video volume ducks) with a caption; they never pause or introduce a clip.
-  const curVol=()=>ST.vo?12:30;
+  const curVol=()=>ST.vo?25:70;
   function duck(){const h=ST.cur;if(!h)return;try{if(h.p&&h.p.setVolume)h.p.setVolume(curVol());if(h.v)h.v.volume=curVol()/100;}catch(e){}}
   function drawCap(){const el=ST.d&&ST.d.querySelector("#st-cap");if(!el)return;el.textContent=ST.cap||"";el.style.display=ST.cap?"block":"none";}
   function ensureView(d){
@@ -1063,7 +1063,7 @@ setInterval(tick,2500);
   function isMutedNow(){const h=ST.cur;if(!h)return null;try{if(h.p&&h.p.isMuted)return h.p.isMuted();if(h.v)return h.v.muted;}catch(e){}return null;}
   function paintSnd(){const b=ST.d&&ST.d.querySelector("#st-snd");if(!b)return;try{let dbg=ST.d.querySelector("#st-dbg");if(!dbg){dbg=document.createElement("div");dbg.id="st-dbg";dbg.style.cssText="position:absolute;left:8px;bottom:56px;z-index:3;font:11px monospace;color:#fde68a;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:4px;pointer-events:none";ST.d.appendChild(dbg);}
     const h=ST.cur;let info="no clip";if(h){if(h.p&&h.p.getVolume){let st="?";try{st=h.p.getPlayerState();}catch(e){}info="yt muted="+h.p.isMuted()+" vol="+h.p.getVolume()+" state="+st;}else if(h.v){info="file muted="+h.v.muted+" vol="+Math.round(h.v.volume*100);}else info="scene (no audio)";}
-    dbg.textContent="build 0.3k | "+info+" | wantMuted="+!!ST.userMuted;}catch(e){}
+    dbg.textContent="build 0.3m | "+info+" | wantMuted="+!!ST.userMuted;}catch(e){}
     const m=isMutedNow();b.innerHTML=m?"&#128263; Sound off":"&#128266; Sound on";b.style.background=m?"#ef4444":"rgba(0,0,0,.55)";}
   function reloadLoud(h){let t=0;try{t=Math.floor(h.p.getCurrentTime()||0);}catch(e){}
     if(ST.nxt){clearTimeout(ST.nxt.wdT);ST.nxt.destroy();ST.nxt=null;}
