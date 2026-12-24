@@ -748,7 +748,7 @@ setInterval(tick,2500);
         src.url=v;src.start=st;src.end=0;play(i);};
       d.querySelector("button").onclick=go;inp.addEventListener("keydown",e=>{if(e.key==="Enter")go();});return;}
     if(src.type==="demo"||!safe(src.url)){demo(src.type==="demo"?src:{title:src.title+" (needs an https URL)"});return;}
-    if(src.type==="youtube"){const m=src.url.match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/)([\w-]{11})/);if(!m){demo({title:src.title+" (link not recognized)"});return;}
+    if(src.type==="youtube"){const m=src.url.match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);if(!m){demo({title:src.title+" (link not recognized)"});return;}
       const id=m[1],st=Math.max(0,+src.start||0),en=+src.end>st?+src.end:0,idx=i;
       const plain=()=>{if(cur!==idx)return;clearMedia();const f=document.createElement("iframe");f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&mute=1&loop=1&playlist="+id+"&rel=0&playsinline=1&start="+st+(en?"&end="+en:"");f.allow="autoplay; fullscreen; picture-in-picture; encrypted-media";f.referrerPolicy="strict-origin-when-cross-origin";f.setAttribute("allowfullscreen","");scr.appendChild(f);};
       const box=document.createElement("div");box.style.cssText="position:absolute;inset:0";scr.appendChild(box);
@@ -953,7 +953,8 @@ setInterval(tick,2500);
     tesla:{label:"Tesla",c:[Y("spOp_5_C5SQ")]},
     disney:{label:"Disney",c:[Y("SVirX5zqK7s"),Y("4qMlKkC9V3M"),Y("8pAm57CNWZo"),Y("tzq-NBe_J8c")]},
     apple:{label:"Apple",c:[Y("pUNRuKYnsPQ"),Y("14r1_sEd7_U")]},
-    markets:{label:"CNBC markets",c:[Y("n1Pu8CkbcvU",{start:40,end:100,max:60})]}
+    markets:{label:"CNBC markets",c:[Y("n1Pu8CkbcvU",{start:40,end:100,max:60})]},
+    live:{label:"Live",c:[],max:90,live:true}
   };
   // Direct video files (no YouTube). Last-resort filler so the screen never goes dark. Generic content, not on-topic.
   const FILLER=["https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"];
@@ -961,7 +962,7 @@ setInterval(tick,2500);
   const PARTS=[
     {id:"morning",name:"Morning",from:5,to:11,segs:[say_("Good morning, John."),say_("The Asian markets closed higher overnight, and US futures are pointing to a steady open."),ask_("How are you feeling today? Ready for the day?","mood"),clip_("fishing"),say_("The Fed is expected to raise rates today. Rate decisions tend to move big tech, so I'll keep an eye on Apple and Google for you."),clip_("markets"),clip_("gemini"),say_("Apple also reports this afternoon. If you want to listen to the earnings call, just say, play Apple."),clip_("apple"),clip_("dogs"),clip_("spacex"),clip_("tesla"),clip_("disney")]},
     {id:"midday",name:"Midday",from:11,to:15,segs:[say_("Midday check-in, John. Your holdings are Apple, Google, Disney, Tesla and SpaceX."),dyn_("holdings"),clip_("disney"),clip_("tesla"),ask_("Anything you want me to dig into before the Fed decision?","open"),clip_("fishing"),clip_("gemini"),clip_("dogs"),clip_("spacex"),clip_("apple")]},
-    {id:"afternoon",name:"Afternoon",from:15,to:18,segs:[say_("Good afternoon, John. The Fed decision is in, and Apple is reporting about now. If you want the earnings call, say, play Apple."),clip_("markets"),dyn_("holdings"),clip_("apple"),clip_("gemini"),clip_("dogs"),clip_("tesla"),clip_("disney"),clip_("fishing"),clip_("spacex")]},
+    {id:"afternoon",name:"Afternoon",from:15,to:18,segs:[say_("Good afternoon, John. The Fed decision is in, and Apple is reporting about now. If you want the earnings call, say, play Apple."),clip_("markets"),clip_("live"),dyn_("holdings"),clip_("apple"),clip_("gemini"),clip_("dogs"),clip_("tesla"),clip_("disney"),clip_("fishing"),clip_("spacex")]},
     {id:"evening",name:"Evening",from:18,to:22,segs:[say_("Good evening, John. The market has closed."),dyn_("holdings"),ask_("How did the day feel for you?","mood"),clip_("spacex"),clip_("fishing"),clip_("dogs"),say_("Any plans for the weekend? Maybe some time on the water, or with the dogs?"),clip_("disney"),clip_("tesla"),clip_("gemini")]},
     {id:"overnight",name:"Overnight",from:22,to:5,segs:[say_("It's late, John. Markets in Asia are just starting to open, and it looks quiet so far."),clip_("fishing"),say_("I'll keep watching Apple, Google, Disney, Tesla and SpaceX while you rest."),clip_("dogs"),clip_("spacex"),say_("Get some sleep. I'll have a full briefing ready for you in the morning."),clip_("gemini")]}
   ];
@@ -973,11 +974,11 @@ setInterval(tick,2500);
   {const now=Date.now();Object.keys(SC).forEach(k=>{if(!SC[k]||now-(SC[k].t||0)>3*864e5)delete SC[k];});}
   const saveSC=()=>{try{localStorage.setItem("fish-scout",JSON.stringify(SC));}catch(e){}};
   function setStat(id,s,title){const o=SC[id]||{};if(s==="ok"&&o.s==="plays")s="plays";SC[id]={s,title:title||o.title||"",t:Date.now()};saveSC();syncStrm();}
-  const ytId=u=>{const m=String(u||"").match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/)([\w-]{11})/);return m?m[1]:null;};
+  const ytId=u=>{const m=String(u||"").match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:null;};
   const tSec=u=>{const m=String(u||"").match(/[?&#](?:t|start)=([\dhms]+)/i);if(!m)return 0;const q=m[1];if(/^\d+$/.test(q))return +q;const h=q.match(/(\d+)h/),mi=q.match(/(\d+)m/),se=q.match(/(\d+)s/);return (h?+h[1]*3600:0)+(mi?+mi[1]*60:0)+(se?+se[1]:0);};
   // Candidate list for a topic: your own links first, then built-in ones. Proven ones first, blocked ones dropped.
   function candidates(k,raw){const T=TOPICS[k];if(!T)return [];
-    const mine=(clipOv[k]||[]).map(u=>({id:ytId(u),start:tSec(u)})).filter(x=>x.id);
+    const mine=(clipOv[k]||[]).map(u=>T.live?({id:ytId(u),start:0,live:true,max:T.max}):({id:ytId(u),start:tSec(u)})).filter(x=>x.id);
     const base=T.c.map(c=>({id:ytId(c.u),start:c.start||0,end:c.end,max:c.max}));
     const seen={};let all=[...mine,...base].filter(x=>!seen[x.id]&&(seen[x.id]=1));
     if(raw)return all;
@@ -1065,7 +1066,7 @@ setInterval(tick,2500);
     const m=isMutedNow();b.innerHTML=m?"&#128263; Sound off":"&#128266; Sound on";b.style.background=m?"#ef4444":"rgba(0,0,0,.55)";}
   function reloadLoud(h){let t=0;try{t=Math.floor(h.p.getCurrentTime()||0);}catch(e){}
     if(ST.nxt){clearTimeout(ST.nxt.wdT);ST.nxt.destroy();ST.nxt=null;}
-    const c=Object.assign({},h.c,{start:Math.max(t,h.c.start||0)});const lay=freeLayer();lay.style.zIndex=0;lay.innerHTML="";
+    const c=Object.assign({},h.c,{start:h.c.live?0:Math.max(t,h.c.start||0)});const lay=freeLayer();lay.style.zIndex=0;lay.innerHTML="";
     const nh=makeClip(lay,c,false);nh.topic=h.topic;nh.label=h.label;const tok=ST.tok;let done=false;
     nh.onplay=()=>{if(done)return;done=true;activate(nh,tok);};
     setTimeout(()=>{if(!done){done=true;nh.destroy();}},8000);}
@@ -1087,7 +1088,7 @@ setInterval(tick,2500);
       h.start=()=>{h.hold=false;v.muted=!!ST.userMuted;v.volume=curVol()/100;try{v.currentTime=0;}catch(e){}const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.muted=true;v.play().catch(()=>{});});};
       return h;}
     const inner=document.createElement("div");inner.style.cssText="width:100%;height:100%";box.appendChild(inner);
-    h.start=()=>{h.hold=false;if(h.ready&&h.p){try{if(!ST.userMuted)h.p.unMute();h.p.setVolume(curVol());h.p.seekTo(c.start||0,true);h.p.playVideo();}catch(e){}}};
+    h.start=()=>{h.hold=false;if(h.ready&&h.p){try{if(!ST.userMuted)h.p.unMute();h.p.setVolume(curVol());if(!c.live)h.p.seekTo(c.start||0,true);h.p.playVideo();}catch(e){}}};
     loadYT2().then(YT=>{if(h.dead)return;const pv={autoplay:1,mute:0,controls:1,rel:0,playsinline:1,modestbranding:1,start:c.start||0};if(c.end)pv.end=c.end;
       h.p=new YT.Player(inner,{host:"https://www.youtube-nocookie.com",videoId:c.id,width:"100%",height:"100%",playerVars:pv,events:{
         onReady:e=>{try{if(h.hold)e.target.setVolume(0);e.target.playVideo();}catch(x){}},
@@ -1109,7 +1110,8 @@ setInterval(tick,2500);
     if(h.c.id)setStat(h.c.id,"plays");
     if(old)setTimeout(()=>old.destroy(),800);
     duck();preloadNext(tok);}
-  function nextClipTopic(){const segs=PARTS[ST.part].segs,n=segs.length;for(let k=1;k<=n;k++){const s=segs[(ST.idx+k)%n];if(s.t==="clip")return s.topic;}return null;}
+  const hasClips=k=>!!TOPICS[k]&&(TOPICS[k].c.length>0||(clipOv[k]||[]).some(u=>ytId(u)));
+  function nextClipTopic(){const segs=PARTS[ST.part].segs,n=segs.length;for(let k=1;k<=n;k++){const s=segs[(ST.idx+k)%n];if(s.t==="clip"&&hasClips(s.topic))return s.topic;}return null;}
   function preloadNext(tok){
     if(ST.sandbox||tok!==ST.tok||ST.nxt)return;const topic=nextClipTopic();if(!topic)return;
     let list=candidates(topic).filter(x=>!x.filler);if(ST.noYT&&Date.now()-ST.noYT<60000)list=list.filter(x=>x.file);const c=list[0];if(!c)return;
@@ -1154,7 +1156,7 @@ setInterval(tick,2500);
     clearTimeout(ST.timer);const d=ST.d;if(!d||!d.isConnected||ST.paused)return;
     const segs=PARTS[ST.part].segs,seg=segs[ST.idx%segs.length],tok=++ST.tok;ST.running=true;
     if(seg.t==="say"){ensureView(d);sayOver(seg.dyn?dyn(seg.dyn):seg.text,seg.ask);stNext(false);return;}
-    if(!TOPICS[seg.topic]){stNext(false);return;}
+    if(!hasClips(seg.topic)){stNext(false);return;}
     startTopic(seg.topic,tok);}
   function stNext(manual){
     clearTimeout(ST.timer);
@@ -1170,7 +1172,7 @@ setInterval(tick,2500);
   window.__agAuto=()=>{const vb=$("vbtn");if(/open/.test(vb.textContent))vb.click();const ag=agEl();if(ag&&!ag.classList.contains("sel"))ag.click();else render();};
   setTimeout(()=>{try{window.__agAuto();}catch(e){}},800);
   function openStream(){ST.started=true;clearTimeout(restoreT);OUT=null;const vb=$("vbtn");if(/open/.test(vb.textContent))vb.click();const ag=agEl();if(ag&&!ag.classList.contains("sel"))ag.click();else render();}
-  const TOPIC_RX=[["fishing",/\bfishing\b|\bangling\b/],["dogs",/\bdogs?\b|\bpupp(y|ies)\b/],["gemini",/\bgemini\b|\bgoogle\b|\bgoogl\b/],["spacex",/\bspace ?x\b|\bstarship\b/],["tesla",/\btesla\b|\btsla\b/],["disney",/\bdisney\b|\bdis\b/],["apple",/\bapple\b|\baapl\b/]];
+  const TOPIC_RX=[["live",/\blive\b|\bbreaking\b/],["fishing",/\bfishing\b|\bangling\b/],["dogs",/\bdogs?\b|\bpupp(y|ies)\b/],["gemini",/\bgemini\b|\bgoogle\b|\bgoogl\b/],["spacex",/\bspace ?x\b|\bstarship\b/],["tesla",/\btesla\b|\btsla\b/],["disney",/\bdisney\b|\bdis\b/],["apple",/\bapple\b|\baapl\b/]];
   const topicOf=l=>{const t=TOPIC_RX.find(r=>r[1].test(l));return t?t[0]:null;};
   function jump(topic){
     for(let k=0;k<PARTS.length;k++){const pi=(ST.part+k)%PARTS.length,segs=PARTS[pi].segs,ix=segs.findIndex(s=>s.t==="clip"&&s.topic===topic);
