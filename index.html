@@ -1062,11 +1062,17 @@ setInterval(tick,2500);
   // Sound button: sits above the click layer, so the viewer can always unmute or mute the stream.
   function isMutedNow(){const h=ST.cur;if(!h)return null;try{if(h.p&&h.p.isMuted)return h.p.isMuted();if(h.v)return h.v.muted;}catch(e){}return null;}
   function paintSnd(){const b=ST.d&&ST.d.querySelector("#st-snd");if(!b)return;const m=isMutedNow();b.innerHTML=m?"&#128263; Sound off":"&#128266; Sound on";b.style.background=m?"#ef4444":"rgba(0,0,0,.55)";}
-  function toggleSound(){const h=ST.cur;if(!h)return;const m=isMutedNow();try{if(m){ST.userMuted=false;if(h.p){h.p.unMute();h.p.setVolume(curVol());}if(h.v){h.v.muted=false;h.v.volume=curVol()/100;}}else{ST.userMuted=true;if(h.p)h.p.mute();if(h.v)h.v.muted=true;}}catch(e){}paintSnd();}
+  function reloadLoud(h){let t=0;try{t=Math.floor(h.p.getCurrentTime()||0);}catch(e){}
+    if(ST.nxt){clearTimeout(ST.nxt.wdT);ST.nxt.destroy();ST.nxt=null;}
+    const c=Object.assign({},h.c,{start:Math.max(t,h.c.start||0)});const lay=freeLayer();lay.style.zIndex=0;lay.innerHTML="";
+    const nh=makeClip(lay,c,false);nh.topic=h.topic;nh.label=h.label;const tok=ST.tok;let done=false;
+    nh.onplay=()=>{if(done)return;done=true;activate(nh,tok);};
+    setTimeout(()=>{if(!done){done=true;nh.destroy();}},8000);}
+  function toggleSound(){const h=ST.cur;if(!h)return;const m=isMutedNow();try{if(m){ST.userMuted=false;if(h.p&&!h.scene){reloadLoud(h);}else if(h.v){h.v.muted=false;h.v.volume=curVol()/100;}}else{ST.userMuted=true;if(h.p)h.p.mute();if(h.v)h.v.muted=true;}}catch(e){}paintSnd();}
   function wireSnd(){const b=ST.d&&ST.d.querySelector("#st-snd");if(b)b.onclick=e=>{e.stopPropagation();toggleSound();};}
   setInterval(paintSnd,700);
   const freeLayer=()=>ST.layers.find(l=>!ST.cur||l!==ST.cur.layer)||ST.layers[0];
-  function makeClip(layer,c,hold){
+  function makeClip(layer,c,hold,forceLoud){
     const h={c,layer,hold,ready:false,failed:false,begun:false,dead:false,p:null,v:null};
     const box=document.createElement("div");box.style.cssText="position:absolute;inset:0";layer.appendChild(box);
     h.destroy=()=>{h.dead=true;try{if(h.p&&h.p.destroy)h.p.destroy();}catch(e){}try{if(h.v){h.v.pause();h.v.removeAttribute("src");h.v.load();}}catch(e){}if(h.raf)cancelAnimationFrame(h.raf);box.remove();};
@@ -1080,10 +1086,11 @@ setInterval(tick,2500);
       h.start=()=>{h.hold=false;v.muted=!!ST.userMuted;v.volume=curVol()/100;try{v.currentTime=0;}catch(e){}const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.muted=true;v.play().catch(()=>{});});};
       return h;}
     const inner=document.createElement("div");inner.style.cssText="width:100%;height:100%";box.appendChild(inner);
-    h.start=()=>{h.hold=false;if(h.ready&&h.p){try{h.p.seekTo(c.start||0,true);h.p.playVideo();}catch(e){}}};
-    loadYT2().then(YT=>{if(h.dead)return;const pv={autoplay:1,mute:1,controls:1,rel:0,playsinline:1,modestbranding:1,start:c.start||0};if(c.end)pv.end=c.end;
+    h.start=()=>{h.hold=false;if(h.ready&&h.p){try{if(!ST.userMuted)h.p.unMute();h.p.setVolume(curVol());h.p.seekTo(c.start||0,true);h.p.playVideo();}catch(e){}}};
+    loadYT2().then(YT=>{if(h.dead)return;const pv={autoplay:1,mute:0,controls:1,rel:0,playsinline:1,modestbranding:1,start:c.start||0};if(c.end)pv.end=c.end;
       h.p=new YT.Player(inner,{host:"https://www.youtube-nocookie.com",videoId:c.id,width:"100%",height:"100%",playerVars:pv,events:{
-        onReady:e=>{try{e.target.mute();e.target.playVideo();}catch(x){}},
+        onReady:e=>{try{if(h.hold)e.target.setVolume(0);e.target.playVideo();}catch(x){}},
+        onAutoplayBlocked:()=>{try{h.p.mute();h.p.playVideo();}catch(x){}},
         onStateChange:e=>{if(h.dead)return;
           if(e.data===1){
             if(h.hold){if(!h.ready){h.ready=true;try{h.p.pauseVideo();}catch(x){}h.onready&&h.onready();}}
