@@ -954,7 +954,7 @@ setInterval(tick,2500);
     disney:{label:"Disney",c:[Y("SVirX5zqK7s"),Y("4qMlKkC9V3M"),Y("8pAm57CNWZo"),Y("tzq-NBe_J8c")]},
     apple:{label:"Apple",c:[Y("pUNRuKYnsPQ"),Y("14r1_sEd7_U")]},
     markets:{label:"CNBC markets",c:[Y("n1Pu8CkbcvU",{start:40,end:100,max:60})]},
-    live:{label:"Live",c:[],max:90,live:true}
+    live:{label:"Live",c:[Y("UEyEs8AE1ss",{live:true,max:90})],max:90,live:true}
   };
   // Direct video files (no YouTube). Last-resort filler so the screen never goes dark. Generic content, not on-topic.
   const FILLER=["https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4","https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"];
@@ -979,7 +979,7 @@ setInterval(tick,2500);
   // Candidate list for a topic: your own links first, then built-in ones. Proven ones first, blocked ones dropped.
   function candidates(k,raw){const T=TOPICS[k];if(!T)return [];
     const mine=(clipOv[k]||[]).map(u=>T.live?({id:ytId(u),start:0,live:true,max:T.max}):({id:ytId(u),start:tSec(u)})).filter(x=>x.id);
-    const base=T.c.map(c=>({id:ytId(c.u),start:c.start||0,end:c.end,max:c.max}));
+    const base=T.c.map(c=>({id:ytId(c.u),start:c.start||0,end:c.end,max:c.max,live:c.live}));
     const seen={};let all=[...mine,...base].filter(x=>!seen[x.id]&&(seen[x.id]=1));
     if(raw)return all;
     const rank=x=>{const s=(SC[x.id]||{}).s;return s==="plays"?0:s==="ok"?1:(!s||s==="unknown")?2:9;};
