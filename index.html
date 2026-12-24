@@ -984,6 +984,7 @@ setInterval(tick,2500);
     if(raw)return all;
     const rank=x=>{const s=(SC[x.id]||{}).s;return s==="plays"?0:s==="ok"?1:(!s||s==="unknown")?2:9;};
     all=all.map((x,i)=>[rank(x),i,x]).filter(a=>a[0]<9).sort((p,q)=>p[0]-q[0]||p[1]-q[1]).map(a=>a[2]);
+    if(T.live)return all;
     return all.concat(FILLER.map(f=>({file:f,filler:1,max:30})));}
   let scouting=false,scN=0,scT=0;
   // Tests a clip the way a real viewer would: loads it in a hidden player and watches for YouTube's "can't embed / removed" errors.
@@ -1111,7 +1112,7 @@ setInterval(tick,2500);
     if(old)setTimeout(()=>old.destroy(),800);
     duck();preloadNext(tok);}
   const hasClips=k=>!!TOPICS[k]&&(TOPICS[k].c.length>0||(clipOv[k]||[]).some(u=>ytId(u)));
-  function nextClipTopic(){const segs=PARTS[ST.part].segs,n=segs.length;for(let k=1;k<=n;k++){const s=segs[(ST.idx+k)%n];if(s.t==="clip"&&hasClips(s.topic))return s.topic;}return null;}
+  function nextClipTopic(){const segs=PARTS[ST.part].segs,n=segs.length;for(let k=1;k<=n;k++){const s=segs[(ST.idx+k)%n];if(s.t==="clip"&&hasClips(s.topic)&&!(TOPICS[s.topic].live&&!candidates(s.topic).length))return s.topic;}return null;}
   function preloadNext(tok){
     if(ST.sandbox||tok!==ST.tok||ST.nxt)return;const topic=nextClipTopic();if(!topic)return;
     let list=candidates(topic).filter(x=>!x.filler);if(ST.noYT&&Date.now()-ST.noYT<60000)list=list.filter(x=>x.file);const c=list[0];if(!c)return;
@@ -1156,7 +1157,7 @@ setInterval(tick,2500);
     clearTimeout(ST.timer);const d=ST.d;if(!d||!d.isConnected||ST.paused)return;
     const segs=PARTS[ST.part].segs,seg=segs[ST.idx%segs.length],tok=++ST.tok;ST.running=true;
     if(seg.t==="say"){ensureView(d);sayOver(seg.dyn?dyn(seg.dyn):seg.text,seg.ask);stNext(false);return;}
-    if(!hasClips(seg.topic)){stNext(false);return;}
+    if(!hasClips(seg.topic)||(TOPICS[seg.topic].live&&!candidates(seg.topic).length)){stNext(false);return;}
     startTopic(seg.topic,tok);}
   function stNext(manual){
     clearTimeout(ST.timer);
