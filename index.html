@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Fish Screener V.3 - live updates on</title>
+<title>Fish Screener V.3</title>
 <meta name="claude:search" content="A prototype stock screener for traders. Ten tabs named after fish, each running its own alert rule, such as chart-pattern breakouts and intraday volume spikes, on simulated price data. A tab flashes green when a new stock meets its criteria, and opening it lists matching stocks as daily candle charts, newest first. An optional sample newswire sidebar can be switched on and off, and clicking a headline opens a story box. Also called a stock scanner or alert dashboard.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -1056,9 +1056,15 @@ setInterval(tick,2500);
   function ensureView(d){
     if(d.querySelector("#st-wrap"))return;
     clearInterval(tw);d.className="agscr stream clip";
-    d.innerHTML='<div id="st-wrap" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0b3d5c,#050b14);display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px">Loading&hellip;<div class="stL" id="stA"></div><div class="stL" id="stB"></div></div><div class="stb" id="st-lbl"></div>'+nextBtn+'<div class="stcap" id="st-cap"></div>';
-    wireNext();ST.layers=[d.querySelector("#stA"),d.querySelector("#stB")];ST.cur=null;ST.nxt=null;drawCap();
+    d.innerHTML='<div id="st-wrap" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0b3d5c,#050b14);display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px">Loading&hellip;<div class="stL" id="stA"></div><div class="stL" id="stB"></div></div><div class="stb" id="st-lbl"></div>'+'<button type="button" class="stn" id="st-snd" style="right:186px">Sound</button>'+nextBtn+'<div class="stcap" id="st-cap"></div>';
+    wireNext();wireSnd();ST.layers=[d.querySelector("#stA"),d.querySelector("#stB")];ST.cur=null;ST.nxt=null;drawCap();
   }
+  // Sound button: sits above the click layer, so the viewer can always unmute or mute the stream.
+  function isMutedNow(){const h=ST.cur;if(!h)return null;try{if(h.p&&h.p.isMuted)return h.p.isMuted();if(h.v)return h.v.muted;}catch(e){}return null;}
+  function paintSnd(){const b=ST.d&&ST.d.querySelector("#st-snd");if(!b)return;const m=isMutedNow();b.innerHTML=m?"&#128263; Sound off":"&#128266; Sound on";b.style.background=m?"#ef4444":"rgba(0,0,0,.55)";}
+  function toggleSound(){const h=ST.cur;if(!h)return;const m=isMutedNow();try{if(m){ST.userMuted=false;if(h.p){h.p.unMute();h.p.setVolume(curVol());}if(h.v){h.v.muted=false;h.v.volume=curVol()/100;}}else{ST.userMuted=true;if(h.p)h.p.mute();if(h.v)h.v.muted=true;}}catch(e){}paintSnd();}
+  function wireSnd(){const b=ST.d&&ST.d.querySelector("#st-snd");if(b)b.onclick=e=>{e.stopPropagation();toggleSound();};}
+  setInterval(paintSnd,700);
   const freeLayer=()=>ST.layers.find(l=>!ST.cur||l!==ST.cur.layer)||ST.layers[0];
   function makeClip(layer,c,hold){
     const h={c,layer,hold,ready:false,failed:false,begun:false,dead:false,p:null,v:null};
@@ -1071,7 +1077,7 @@ setInterval(tick,2500);
       v.addEventListener("ended",()=>{h.onend&&h.onend();});
       v.addEventListener("error",()=>{if(h.dead)return;h.failed=true;h.onfail&&h.onfail(false);});
       v.src=c.file;box.appendChild(v);h.v=v;
-      h.start=()=>{h.hold=false;v.muted=false;v.volume=curVol()/100;try{v.currentTime=0;}catch(e){}const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.muted=true;v.play().catch(()=>{});});};
+      h.start=()=>{h.hold=false;v.muted=!!ST.userMuted;v.volume=curVol()/100;try{v.currentTime=0;}catch(e){}const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.muted=true;v.play().catch(()=>{});});};
       return h;}
     const inner=document.createElement("div");inner.style.cssText="width:100%;height:100%";box.appendChild(inner);
     h.start=()=>{h.hold=false;if(h.ready&&h.p){try{h.p.seekTo(c.start||0,true);h.p.playVideo();}catch(e){}}};
@@ -1081,7 +1087,7 @@ setInterval(tick,2500);
         onStateChange:e=>{if(h.dead)return;
           if(e.data===1){
             if(h.hold){if(!h.ready){h.ready=true;try{h.p.pauseVideo();}catch(x){}h.onready&&h.onready();}}
-            else if(!h.begun){h.begun=true;try{h.p.unMute();h.p.setVolume(curVol());}catch(x){}h.onplay&&h.onplay();}}
+            else if(!h.begun){h.begun=true;try{if(!ST.userMuted)h.p.unMute();h.p.setVolume(curVol());}catch(x){}h.onplay&&h.onplay();}}
           else if(e.data===0&&h.begun)h.onend&&h.onend();},
         onError:e=>{if(h.dead)return;h.failed=true;h.onfail&&h.onfail([100,101,150,153].includes(e.data));}}});
     }).catch(()=>{if(h.dead)return;h.failed=true;h.apiFail=true;h.onfail&&h.onfail(false);});
